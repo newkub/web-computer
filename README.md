@@ -67,19 +67,44 @@ server binds to `127.0.0.1` only. Container deploys need `mise` + a runtime
 - **Dashboard** — app stats, bulk start/stop/restart, machine widgets,
   crash notifications
 - **Monitor** — live CPU/RAM/disk gauges, history sparklines, app health pings
-- **Processes / Files / Network** — process list with kill, a real file
-  manager (create/edit/delete/reveal), adapters + ports + flush DNS
-- **Git repos** — branch/dirty/commits per scanned repo, pull / commit / push
+- **Processes / Services / Ports** — process list with kill, Windows services,
+  open ports and connections
+- **Files / Clipboard+** — real file manager (create/edit/delete/reveal) and a
+  clipboard manager with history search + paste transforms (JSON/base64/URL/case)
+- **Git repos / Projects** — branch/dirty/commits per scanned repo, pull /
+  commit / push; project scanner
 - **Data stores** — sqlite/postgres/mysql files, read-only table browser +
   CSV export
-- **Secrets vault** — AES-256-GCM encrypted store, `{{vault:KEY}}` templating
-  in playground requests, export/import
-- **Expose** — portless pretty URLs (`https://name.localhost`) + quick
-  cloudflared tunnels (`*.trycloudflare.com`)
+- **Quick actions** — saved shell commands + `:trigger` text expanders, all
+  reachable from the ⌘K palette
+- **Power** — keep-awake toggle, scheduled shutdown/restart/hibernate/logoff,
+  server restart
+- **Text tools** — case convert, encode/decode, hashing, UUIDs, timestamps
+- **Hosts** — hosts-file editor with save, DNS flush and reveal
+- **Autostart / Programs** — startup entries with disable toggles, installed apps
+- **Env / Vault** — `.env` files editor, AES-256-GCM secrets store with
+  `{{vault:KEY}}` templating
+- **Jobs / Tasks / Alerts** — scheduled jobs, Windows scheduled tasks, alert log
+- **Containers / Network / Tunnels / Connections** — podman/docker management,
+  adapters + ports + flush DNS, cloudflared quick tunnels
+- **Marketplace / Cleanup / Datastores / Logs / Settings** — catalog deploys,
+  disk-cleanup suggestions, logs viewer, tab/section customization
 - **Chat** — floating dock panel, markdown agent replies, per-agent history,
   file context attach
-- **Settings** — hide/show tabs, per-tab section toggles, custom embed tabs,
-  restart server
+
+## Landing site & desktop app
+
+- **Landing** — `landing/` is a standalone Solid + TanStack Router SPA (Vite
+  build → `landing/dist/`), deployed to Cloudflare Pages at
+  <https://my-computer.pages.dev>. `cd landing && bun install && bun run build`
+  then `wrangler pages deploy dist --project-name=my-computer --branch=main`.
+- **Desktop** — `bun run app:desktop` packages `app/desktop/Desktop.tsx` into a
+  native Windows app (`my-computer.exe`, ~70 MB): WebView2 window on
+  `localhost:7400`, system tray with open/start-at-login/quit, close-to-tray,
+  and auto-spawn of the hub server when it isn't running.
+- **Releases** — desktop zips are attached to GitHub releases
+  (`gh release create vX.Y.Z path/to/my-computer.zip`); the landing download
+  buttons point at `releases/latest/download/my-computer.zip`.
 
 ## How deploys work
 

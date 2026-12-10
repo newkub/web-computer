@@ -162,11 +162,13 @@ export function LandingPage() {
   return (
     <>
       <Nav />
-      <Hero />
-      <FeatureGrid />
-      <PowerStrip />
-      <Steps />
-      <FinalCta />
+      <main>
+        <Hero />
+        <FeatureGrid />
+        <PowerStrip />
+        <Steps />
+        <FinalCta />
+      </main>
       <Footer />
     </>
   );
