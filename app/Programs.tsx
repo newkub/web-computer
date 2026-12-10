@@ -2,7 +2,7 @@ import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { Input } from "nsh/base";
 import { api } from "./api";
-import { Btn, Empty, inputStyle, PageHeader } from "./components";
+import { Btn, Empty, inputStyle, PageHeader, ResourceStatus } from "./components";
 
 export function Programs() {
   const q = signal("");
@@ -61,10 +61,10 @@ export function Programs() {
   return (
     <Scroll class="flex-1 bg-zinc-950">
       <View class="p-5 gap-4" style={{ paddingTop: 24 }}>
-        <PageHeader
-          title="Programs"
-          subtitle="Installed programs — uninstall straight from here."
-        />
+        <PageHeader title="Programs" subtitle="Installed programs — uninstall straight from here.">
+          <Btn label="Refresh" small onPress={() => programs.refetch()} />
+        </PageHeader>
+        <ResourceStatus res={programs} />
         <View class="flex-row gap-2 items-center">
           <View class="flex-1">
             <Input

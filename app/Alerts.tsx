@@ -2,7 +2,7 @@
 import { signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader, timeAgo } from "./components";
+import { Btn, Card, Empty, Loading, PageHeader, timeAgo } from "./components";
 
 type Note = {
   id: number;
@@ -21,6 +21,7 @@ const KIND_COLOR: Record<string, string> = {
 
 export function Alerts() {
   const notes = signal<Note[]>([]);
+  const loaded = signal(false);
   const err = signal("");
 
   const load = async () => {
@@ -29,6 +30,8 @@ export function Alerts() {
       err.set("");
     } catch (e) {
       err.set(String(e));
+    } finally {
+      loaded.set(true);
     }
   };
   void load();
@@ -50,9 +53,13 @@ export function Alerts() {
     <Scroll class="flex-1">
       <View class="p-5 gap-3 max-w-3xl">
         <PageHeader title="Alerts" subtitle={`${unread()} unread`}>
+          <Btn label="Refresh" small kind="ghost" onPress={() => void load()} />
           <Btn label="Mark all read" kind="ghost" onPress={markAll} />
         </PageHeader>
         {err() ? <Text class="text-xs text-red-400">{err()}</Text> : null}
+        <If when={!loaded()}>
+          <Loading />
+        </If>
         <Each of={notes()}>
           {(n) => (
             <Card onPress={() => markOne(n())}>
@@ -79,7 +86,7 @@ export function Alerts() {
             </Card>
           )}
         </Each>
-        <If when={notes().length === 0}>
+        <If when={loaded() && notes().length === 0}>
           <Empty title="No alerts" hint="Job results and hub events show up here" />
         </If>
       </View>

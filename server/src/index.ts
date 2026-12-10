@@ -87,6 +87,8 @@ import {
   networkInfo,
   pingHealth,
   playground,
+  powerAction,
+  powerStatus,
   processDetail,
   pruneImages,
   removeAlias,
@@ -99,6 +101,7 @@ import {
   runCleanupTarget,
   scanProjects,
   searchFiles,
+  setAutostartEnabled,
   setSecret,
   stopTunnel,
   systemStats,
@@ -541,6 +544,31 @@ const api = new Elysia({ prefix: "/api" })
     if (!r.ok) {
       set.status = 400;
       return { error: r.error ?? "failed" };
+    }
+    return r;
+  })
+  .post("/hub/autostart/toggle", async ({ body, set }) => {
+    const b = (body ?? {}) as { name?: string; source?: string; enabled?: boolean };
+    const r = await setAutostartEnabled(
+      { name: String(b.name ?? ""), source: String(b.source ?? "") },
+      b.enabled !== false,
+    );
+    if (!r.ok) {
+      set.status = 400;
+      return { error: r.error ?? "failed" };
+    }
+    return r;
+  })
+  .get("/hub/power", () => powerStatus())
+  .post("/hub/power", async ({ body, set }) => {
+    const b = (body ?? {}) as { action?: string; minutes?: number };
+    const r = await powerAction(
+      String(b.action ?? "") as Parameters<typeof powerAction>[0],
+      Number(b.minutes ?? 0),
+    );
+    if (!r.ok) {
+      set.status = 400;
+      return { error: r.error ?? "failed", out: r.out };
     }
     return r;
   })

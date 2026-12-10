@@ -7,6 +7,7 @@
     "start": "bun server/src/index.ts",
     "app:dev": "cd app && bunx nsh run App.tsx --target web",
     "app:build": "cd app && bunx nsh package App.tsx --target web",
+    "app:desktop": "cd app && bunx nsh package desktop/Desktop.tsx --target windows -o C:\\nsh-out\\my-computer-desktop",
     "db:push": "drizzle-kit push",
     "check": "vp check",
     "check:fix": "vp check --fix",

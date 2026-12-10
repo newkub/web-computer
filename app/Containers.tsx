@@ -3,7 +3,7 @@ import { Scroll, Text, View } from "nsh";
 import { openUrl } from "nsh";
 import { Input } from "nsh/base";
 import { api } from "./api";
-import { Badge, Btn, Card, Empty, inputStyle, PageHeader } from "./components";
+import { Badge, Btn, Card, Empty, inputStyle, PageHeader, ResourceStatus } from "./components";
 
 function ImagesSection() {
   const images = resource(() => api.hubImages());
@@ -61,7 +61,8 @@ function ImagesSection() {
             </View>
           )}
         </Each>
-        <If when={(images() ?? []).length === 0}>
+        <ResourceStatus res={images} />
+        <If when={images() && (images() ?? []).length === 0}>
           <Text class="text-xs text-zinc-600">no images (or no container runtime)</Text>
         </If>
       </View>
@@ -147,6 +148,8 @@ export function Containers() {
             onPress={() => auto.set(!auto())}
           />
         </PageHeader>
+
+        <ResourceStatus res={list} />
 
         <Input
           value={q()}

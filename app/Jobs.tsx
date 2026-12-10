@@ -2,7 +2,7 @@
 import { signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Badge, Btn, Card, Empty, PageHeader, inputStyle, timeAgo } from "./components";
+import { Badge, Btn, Card, Empty, Loading, PageHeader, inputStyle, timeAgo } from "./components";
 import { Input } from "nsh/base";
 
 type Job = {
@@ -19,6 +19,7 @@ const lastRunText = (j: Job) => (j.lastRunAt == null ? "never" : timeAgo(j.lastR
 
 export function Jobs() {
   const jobs = signal<Job[]>([]);
+  const loaded = signal(false);
   const name = signal("");
   const command = signal("");
   const everyMin = signal("60");
@@ -30,6 +31,8 @@ export function Jobs() {
       jobs.set(await api.hubJobs());
     } catch {
       jobs.set([]);
+    } finally {
+      loaded.set(true);
     }
   };
   void load();
@@ -70,7 +73,9 @@ export function Jobs() {
         <PageHeader
           title="Scheduled jobs"
           subtitle="Run commands on an interval — results land in Alerts"
-        />
+        >
+          <Btn label="Refresh" small onPress={() => void load()} />
+        </PageHeader>
         <Card>
           <View class="gap-2">
             <Input
@@ -99,6 +104,9 @@ export function Jobs() {
           </View>
         </Card>
         {err() ? <Text class="text-xs text-red-400">{err()}</Text> : null}
+        <If when={!loaded()}>
+          <Loading />
+        </If>
         <Each of={jobs()}>
           {(j) => (
             <Card>
@@ -123,7 +131,7 @@ export function Jobs() {
             </Card>
           )}
         </Each>
-        <If when={jobs().length === 0}>
+        <If when={loaded() && jobs().length === 0}>
           <Empty title="No jobs yet" hint="Add a command above to schedule it" />
         </If>
       </View>

@@ -1,7 +1,7 @@
 import { resource, signal } from "nsh";
 import { Clipboard, Overlay, Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader, inputStyle } from "./components";
+import { Btn, Card, Empty, PageHeader, ResourceStatus, inputStyle } from "./components";
 import { Input } from "nsh/base";
 
 export function Vault() {
@@ -87,6 +87,8 @@ export function Vault() {
           <Btn label="Export" small onPress={() => void exportVault()} disabled={busy()} />
           <Btn label="Import" small kind="primary" onPress={() => showImport.set(true)} />
         </PageHeader>
+
+        <ResourceStatus res={list} />
 
         <Card>
           <View class="gap-3">

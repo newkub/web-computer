@@ -1,7 +1,7 @@
 import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader } from "./components";
+import { Btn, Card, Empty, PageHeader, ResourceStatus } from "./components";
 
 export function Network() {
   const adapters = resource(() => api.hubNetwork());
@@ -32,6 +32,8 @@ export function Network() {
         <If when={flushMsg()}>
           <Text class="text-xs text-zinc-500">{flushMsg()}</Text>
         </If>
+
+        <ResourceStatus res={adapters} />
 
         <If when={machine()}>
           {(m) => (

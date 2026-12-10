@@ -11,7 +11,7 @@ import {
   setHiddenTabs,
   type CustomTab,
 } from "./nav";
-import { Btn, Card, inputStyle, PageHeader } from "./components";
+import { Btn, Card, inputStyle, PageHeader, ResourceStatus } from "./components";
 import { sectionPrefs, sectionVisible, setSectionVisible, TAB_SECTIONS } from "./sections";
 
 function Row(props: { label: string; value: string; mono?: boolean }) {
@@ -303,6 +303,8 @@ export function Settings() {
           title="Settings"
           subtitle="Host environment my-computer uses to run mise tasks."
         />
+
+        <ResourceStatus res={status} />
 
         <Card class="gap-1">
           <Text class="text-base font-semibold text-zinc-200 mb-2">System</Text>

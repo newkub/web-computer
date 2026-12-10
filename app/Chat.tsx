@@ -1,4 +1,4 @@
-import { resource, signal } from "nsh";
+import { effect, resource, signal } from "nsh";
 import { Clipboard, Scroll, Storage, Text, View } from "nsh";
 import { Input, TextView } from "nsh/base";
 import { api, streamChat, type ChatEvent } from "./api";
@@ -39,6 +39,16 @@ export function Chat(props: { floating?: boolean }) {
     agent.set(cmd);
     void loadHistory(cmd);
   };
+
+  // restore the selected agent's history once the agent list arrives
+  let histLoaded = false;
+  effect(() => {
+    const list = agents();
+    if (!histLoaded && list && list.length > 0) {
+      histLoaded = true;
+      void loadHistory(list[0].command);
+    }
+  });
 
   const clearChat = async () => {
     commit([]);
@@ -153,7 +163,7 @@ export function Chat(props: { floating?: boolean }) {
             </Each>
           </Scroll>
         </If>
-        <If when={agentList().length === 0}>
+        <If when={agents() && agentList().length === 0}>
           <View class="mt-2 rounded-xl border border-amber-800/60 bg-amber-950/30 px-4 py-3">
             <Text class="text-sm text-amber-300">
               No agent CLI found. Install one — e.g. `devin`, `claude`, `aider`, `gemini`, `codex` —

@@ -10,6 +10,9 @@ import {
   ErrorText,
   inputStyle,
   KindChip,
+  LoadError,
+  resFailed,
+  ResourceStatus,
   StatusDot,
   timeAgo,
 } from "./components";
@@ -88,6 +91,10 @@ export function AppDetailScreen() {
         >
           <Text class="text-sm text-zinc-500">← Dashboard</Text>
         </View>
+
+        <If when={resFailed(detail)}>
+          <LoadError error={detail.error()} onRetry={() => detail.refetch()} />
+        </If>
 
         <If when={app()} else={<Text class="text-zinc-500">Loading…</Text>}>
           {(a) => (
@@ -319,6 +326,7 @@ function EnvPanel(props: { slug: string }) {
   return (
     <Card class="gap-3">
       <Text class="text-sm font-semibold text-zinc-200">Environment (.env)</Text>
+      <ResourceStatus res={env} />
       <If when={err()}>{(m) => <ErrorText message={m()} />}</If>
       <If when={saved()}>{(m) => <Text class="text-xs text-emerald-400">{m()}</Text>}</If>
       <Each of={env()?.vars ?? []}>

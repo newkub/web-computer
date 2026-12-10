@@ -39,7 +39,13 @@ import { Playground } from "./Playground";
 import { Cleanup } from "./Cleanup";
 import { Chat } from "./Chat";
 import { Settings } from "./Settings";
+import { Actions } from "./Actions";
+import { Power } from "./Power";
+import { TextTools } from "./TextTools";
+import { Hosts } from "./Hosts";
 import { AppDetailScreen } from "./AppDetail";
+import { Landing } from "./Landing";
+import { savedCommands, expanders, loadCommands } from "./commands";
 
 const GLYPHS: Record<string, string> = {
   activity: "◈",
@@ -66,6 +72,10 @@ const GLYPHS: Record<string, string> = {
   "hard-drive": "▭",
   settings: "⚙",
   "external-link": "↗",
+  zap: "⚡",
+  moon: "☾",
+  type: "Aa",
+  book: "≡",
 };
 
 function glyph(name: string) {
@@ -329,6 +339,18 @@ function Content() {
       <If when={screen().name === "chat"}>
         <Chat />
       </If>
+      <If when={screen().name === "actions"}>
+        <Actions />
+      </If>
+      <If when={screen().name === "power"}>
+        <Power />
+      </If>
+      <If when={screen().name === "texttools"}>
+        <TextTools />
+      </If>
+      <If when={screen().name === "hosts"}>
+        <Hosts />
+      </If>
       <If when={screen().name === "settings"}>
         <Settings />
       </If>
@@ -355,6 +377,7 @@ function Palette() {
   const ports = resource(() => api.hubPorts());
   const programs = resource(() => api.hubPrograms());
   const projects = resource(() => api.hubProjects());
+  void loadCommands();
 
   // debounced file-content search once the user types 3+ chars
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -451,6 +474,36 @@ function Palette() {
         run: () => void api.hubRestartServer().catch(() => {}),
       },
     ];
+    const commandItems: PaletteItem[] = needle
+      ? savedCommands()
+          .filter(
+            (c) =>
+              c.name.toLowerCase().includes(needle) || c.command.toLowerCase().includes(needle),
+          )
+          .slice(0, 8)
+          .map((c) => ({
+            label: `⚡ ${c.name}`,
+            hint: `run · ${c.command.slice(0, 40)}`,
+            run: () =>
+              void api
+                .hubExec(c.command, c.cwd)
+                .then((r) => void Clipboard.writeText(r.out).catch(() => {}))
+                .catch(() => {}),
+          }))
+      : [];
+    const expanderItems: PaletteItem[] = needle
+      ? expanders()
+          .filter(
+            (e) =>
+              e.trigger.toLowerCase().includes(needle) || e.text.toLowerCase().includes(needle),
+          )
+          .slice(0, 6)
+          .map((e) => ({
+            label: `≡ ${e.trigger}`,
+            hint: "expander · copies text",
+            run: () => void Clipboard.writeText(e.text).catch(() => {}),
+          }))
+      : [];
     const fileItems: PaletteItem[] =
       needle.length >= 3
         ? (searchHits() ?? []).slice(0, 8).map((h) => ({
@@ -464,6 +517,8 @@ function Palette() {
       ...custom,
       ...appItems,
       ...actionItems,
+      ...commandItems,
+      ...expanderItems,
       ...portItems,
       ...programItems,
       ...projectItems,
@@ -595,42 +650,49 @@ function Shell() {
 
   // "?" opens the shortcut cheatsheet
   const help = signal(false);
-  keymap.bind("?", () => help.set(!help()));
+  keymap.bind("shift+/", () => help.set(!help()));
   keymap.bind("escape", () => {
     if (help()) help.set(false);
   });
   const SHORTCUTS: [string, string][] = [
     [keymap.label("mod+k"), "command palette"],
-    ["?", "this cheatsheet"],
+    ["shift+/", "this cheatsheet"],
     ["esc", "close dialog"],
     ...flat.slice(0, 9).map((item, i): [string, string] => [`alt+${i + 1}`, item.label]),
   ];
 
   return (
-    <View class="flex-1 flex-row bg-zinc-950">
-      <Sidebar />
-      <Content />
-      <If when={screen().name !== "chat"}>
-        <ChatDock />
+    <View class="flex-1">
+      <If when={screen().name === "landing"}>
+        <Landing />
       </If>
-      <Palette />
-      <If when={help()}>
-        <Overlay class="bg-black/60">
-          <View class="flex-1 items-center justify-center px-8">
-            <View class="w-full max-w-sm rounded-xl bg-zinc-900 border border-zinc-700 p-4 gap-2">
-              <Text class="text-sm font-semibold text-zinc-100 mb-1">Shortcuts</Text>
-              <Each of={SHORTCUTS}>
-                {(s) => (
-                  <View class="flex-row items-center justify-between">
-                    <Text class="text-xs text-zinc-400">{s()[1]}</Text>
-                    <Text class="text-xs font-mono text-sky-400">{s()[0]}</Text>
-                  </View>
-                )}
-              </Each>
-              <Text class="text-xs text-zinc-600 mt-1">press ? or esc to close</Text>
-            </View>
-          </View>
-        </Overlay>
+      <If when={screen().name !== "landing"}>
+        <View class="flex-1 flex-row bg-zinc-950">
+          <Sidebar />
+          <Content />
+          <If when={screen().name !== "chat"}>
+            <ChatDock />
+          </If>
+          <Palette />
+          <If when={help()}>
+            <Overlay class="bg-black/60">
+              <View class="flex-1 items-center justify-center px-8">
+                <View class="w-full max-w-sm rounded-xl bg-zinc-900 border border-zinc-700 p-4 gap-2">
+                  <Text class="text-sm font-semibold text-zinc-100 mb-1">Shortcuts</Text>
+                  <Each of={SHORTCUTS}>
+                    {(s) => (
+                      <View class="flex-row items-center justify-between">
+                        <Text class="text-xs text-zinc-400">{s()[1]}</Text>
+                        <Text class="text-xs font-mono text-sky-400">{s()[0]}</Text>
+                      </View>
+                    )}
+                  </Each>
+                  <Text class="text-xs text-zinc-600 mt-1">press ? or esc to close</Text>
+                </View>
+              </View>
+            </Overlay>
+          </If>
+        </View>
       </If>
     </View>
   );

@@ -2,7 +2,7 @@ import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { openUrl } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader } from "./components";
+import { Btn, Card, Empty, PageHeader, ResourceStatus } from "./components";
 import { Input } from "nsh/base";
 import { inputStyle } from "./components";
 
@@ -59,6 +59,8 @@ export function Aliases() {
         >
           <Btn label="Refresh" small onPress={() => list.refetch()} />
         </PageHeader>
+
+        <ResourceStatus res={list} />
 
         <Card>
           <View class="gap-2">

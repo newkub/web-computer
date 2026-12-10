@@ -1,7 +1,7 @@
 import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Badge, Btn, Card, Empty, PageHeader } from "./components";
+import { Badge, Btn, Card, Empty, PageHeader, ResourceStatus } from "./components";
 import { Input } from "nsh/base";
 import { inputStyle } from "./components";
 
@@ -28,7 +28,10 @@ export function Services() {
         <PageHeader
           title="Services"
           subtitle={`${list()?.length ?? 0} services · ${running()} running · ${stopped()} stopped`}
-        />
+        >
+          <Btn label="Refresh" small onPress={() => list.refetch()} />
+        </PageHeader>
+        <ResourceStatus res={list} />
         <Input
           value={q()}
           onChange={({ value }) => q.set(value)}

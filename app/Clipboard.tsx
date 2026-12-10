@@ -4,6 +4,7 @@ import { Clipboard } from "nsh";
 import { Storage } from "nsh";
 import { Btn, Card, Empty, PageHeader, inputStyle } from "./components";
 import { Input } from "nsh/base";
+import { TRANSFORMS, applyTransform } from "./transforms";
 
 type Snippet = { id: string; title: string; text: string; createdAt: number; pinned?: boolean };
 type ClipItem = { text: string; at: number };
@@ -16,6 +17,14 @@ export function ClipboardTab() {
   const current = signal("");
   const title = signal("");
   const msg = signal("");
+  const q = signal("");
+
+  const match = (s: string) => {
+    const n = q().toLowerCase();
+    return !n || s.toLowerCase().includes(n);
+  };
+  const filteredHistory = () => history().filter((h) => match(h.text));
+  const filteredSnippets = () => ordered().filter((s) => match(s.title) || match(s.text));
 
   const load = async () => {
     try {
@@ -115,6 +124,7 @@ export function ClipboardTab() {
           title="Clipboard"
           subtitle="Read the system clipboard and save snippets locally."
         >
+          <Btn label="Refresh" small onPress={() => void load()} />
           <Btn label="Read clipboard" small onPress={() => void readClip()} />
         </PageHeader>
 
@@ -128,6 +138,26 @@ export function ClipboardTab() {
               placeholder="clipboard contents…"
               style={[inputStyle, { minHeight: 80, textAlignVertical: "top" }]}
             />
+            <View class="flex-row gap-2 flex-wrap">
+              <Each of={TRANSFORMS.slice(0, 8)}>
+                {(t) => (
+                  <Btn
+                    label={t().label}
+                    small
+                    disabled={!current()}
+                    onPress={() => {
+                      try {
+                        const out = applyTransform(t().id, current());
+                        void copy(out);
+                        current.set(out);
+                      } catch {
+                        msg.set("transform failed");
+                      }
+                    }}
+                  />
+                )}
+              </Each>
+            </View>
             <View class="flex-row gap-2 items-center">
               <Input
                 value={title()}
@@ -144,11 +174,18 @@ export function ClipboardTab() {
           </View>
         </Card>
 
-        <If when={history().length > 0}>
+        <Input
+          value={q()}
+          onChange={({ value }) => q.set(value)}
+          placeholder="filter history and snippets…"
+          style={inputStyle}
+        />
+
+        <If when={filteredHistory().length > 0}>
           <>
             <Text class="text-xs font-semibold text-zinc-500">RECENT CLIPBOARD</Text>
             <View class="gap-1">
-              <Each of={history().slice(0, 15)}>
+              <Each of={filteredHistory().slice(0, 15)}>
                 {(h) => (
                   <Card onPress={() => void copy(h().text)}>
                     <View class="flex-row items-center gap-3">
@@ -164,12 +201,17 @@ export function ClipboardTab() {
           </>
         </If>
 
-        <Text class="text-xs font-semibold text-zinc-500">SAVED SNIPPETS</Text>
-        <If when={snippets().length === 0}>
+        <View class="flex-row items-center justify-between">
+          <Text class="text-xs font-semibold text-zinc-500">SAVED SNIPPETS</Text>
+          <If when={snippets().length > 0}>
+            <Btn label="Clear all" small kind="ghost" onPress={() => void save([])} />
+          </If>
+        </View>
+        <If when={filteredSnippets().length === 0}>
           <Empty title="No snippets" hint="Read the clipboard and save it as a snippet." />
         </If>
         <View class="gap-2">
-          <Each of={ordered()}>
+          <Each of={filteredSnippets()}>
             {(s) => (
               <Card>
                 <View class="flex-row items-start gap-3">

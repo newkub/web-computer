@@ -2,7 +2,7 @@ import { Overlay, resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { Input } from "nsh/base";
 import { api } from "./api";
-import { Btn, Card, Empty, inputStyle, PageHeader } from "./components";
+import { Btn, Card, Empty, inputStyle, PageHeader, ResourceStatus } from "./components";
 
 function fmtMb(mb: number) {
   return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`;
@@ -73,6 +73,7 @@ export function Processes() {
             onPress={() => auto.set(!auto())}
           />
         </PageHeader>
+        <ResourceStatus res={procs} />
         <View class="flex-row gap-2 items-center">
           <View class="flex-1">
             <Input

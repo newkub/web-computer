@@ -3,7 +3,7 @@ import { Scroll, Text, View } from "nsh";
 import { openUrl } from "nsh";
 import { Input } from "nsh/base";
 import { api } from "./api";
-import { Btn, Card, Empty, inputStyle, PageHeader } from "./components";
+import { Btn, Card, Empty, inputStyle, PageHeader, ResourceStatus } from "./components";
 
 export function Tunnels() {
   const list = resource(() => api.hubTunnels());
@@ -45,6 +45,8 @@ export function Tunnels() {
           title="Tunnels"
           subtitle="Expose a local port to the internet with a quick cloudflared tunnel."
         />
+
+        <ResourceStatus res={list} />
 
         <Card>
           <View class="gap-2">
@@ -127,7 +129,7 @@ export function Tunnels() {
             )}
           </Each>
         </View>
-        <If when={(list() ?? []).length === 0}>
+        <If when={list() && (list() ?? []).length === 0}>
           <Empty title="No tunnel tools" />
         </If>
         <Card>

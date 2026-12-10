@@ -1,7 +1,7 @@
 import { Clipboard, resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Badge, Btn, Card, Empty, PageHeader } from "./components";
+import { Badge, Btn, Card, Empty, PageHeader, ResourceStatus } from "./components";
 
 function fmtSize(bytes: number) {
   if (bytes <= 0) return "—";
@@ -82,7 +82,11 @@ export function Datastores() {
         <PageHeader
           title="Data stores"
           subtitle="Databases and data directories found on this machine."
-        />
+        >
+          <Btn label="Refresh" small onPress={() => data.refetch()} />
+        </PageHeader>
+
+        <ResourceStatus res={data} />
 
         <View class="flex-row gap-2">
           <View
@@ -215,7 +219,7 @@ export function Datastores() {
         </If>
 
         <If when={tab() === "services"}>
-          <If when={services().length === 0}>
+          <If when={data() && services().length === 0}>
             <Empty
               title="No data services detected"
               hint="postgres/mysql/mongo/redis listeners and containers will show up here."
@@ -244,7 +248,7 @@ export function Datastores() {
         </If>
 
         <If when={tab() === "files"}>
-          <If when={files().length === 0}>
+          <If when={data() && files().length === 0}>
             <Empty
               title="No data files found"
               hint="sqlite/db files under common app-data locations."

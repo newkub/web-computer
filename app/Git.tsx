@@ -2,7 +2,7 @@ import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { openUrl } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader } from "./components";
+import { Btn, Card, Empty, LoadError, PageHeader, resFailed, ResourceStatus } from "./components";
 import { Input } from "nsh/base";
 
 type GitInfo = {
@@ -48,6 +48,9 @@ function RepoCard(props: { path: string; name: string }) {
   return (
     <Card>
       <View class="gap-2">
+        <If when={resFailed(info)}>
+          <LoadError error={info.error()} onRetry={() => info.refetch()} />
+        </If>
         <View class="flex-row items-center gap-3">
           <View class="w-9 h-9 rounded-lg bg-zinc-800 items-center justify-center">
             <Text class="text-zinc-400">⑂</Text>
@@ -189,6 +192,7 @@ export function Git() {
           title="Git repos"
           subtitle="Local git repositories — branch, dirty state, remote, pull."
         />
+        <ResourceStatus res={projects} />
         <If when={projects() && repos().length === 0}>
           <Empty title="No git repos" hint="Repos found by the project scan appear here." />
         </If>

@@ -1,0 +1,20 @@
+{
+  "name": "my-computer",
+  "id": "app.mycomputer.desktop",
+  "version": "0.1.0",
+  "build": 1,
+  "singleInstance": true,
+  "capabilities": {
+    "webview": {
+      "hosts": ["localhost", "localhost:7400", "127.0.0.1", "127.0.0.1:7400"]
+    },
+    "application": true,
+    "windows": true,
+    "network": {
+      "hosts": ["localhost", "localhost:7400", "127.0.0.1", "127.0.0.1:7400"]
+    },
+    "process": {
+      "execute": ["bun", "bun.exe", "C:\\Users\\Veerapong\\.bun\\bin\\bun.exe"]
+    }
+  }
+}

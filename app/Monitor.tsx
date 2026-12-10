@@ -1,6 +1,6 @@
 import { effect, resource, signal, Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Card, PageHeader } from "./components";
+import { Card, PageHeader, ResourceStatus } from "./components";
 import { sectionVisible } from "./sections";
 
 type Health = {
@@ -125,12 +125,13 @@ export function Monitor() {
           title="System monitor"
           subtitle="Live CPU, memory, disk and uptime — refreshes every 3s."
         />
+        <ResourceStatus res={stats} />
         <If when={sectionVisible("monitor", "gauges")}>
           <View class="gap-3">
             <Gauge pct={stats()?.cpuPercent ?? null} label="CPU" color="#38bdf8" />
             <Gauge
               pct={stats()?.memPercent ?? null}
-              label={`Memory · ${fmtMb(stats()?.memUsedMb ?? 0)} / ${fmtMb(stats()?.memTotalMb ?? 0)}`}
+              label={`Memory · ${stats() ? `${fmtMb(stats()!.memUsedMb ?? 0)} / ${fmtMb(stats()!.memTotalMb ?? 0)}` : "…"}`}
               color="#a78bfa"
             />
           </View>

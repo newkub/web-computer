@@ -4,7 +4,16 @@ import { openUrl } from "nsh";
 import { Input } from "nsh/base";
 import { api, type DeployedApp } from "./api";
 import { go } from "./nav";
-import { Badge, Btn, Card, Empty, ErrorText, inputStyle, PageHeader } from "./components";
+import {
+  Badge,
+  Btn,
+  Card,
+  Empty,
+  ErrorText,
+  inputStyle,
+  PageHeader,
+  ResourceStatus,
+} from "./components";
 
 type ScannedProject = {
   name: string;
@@ -175,6 +184,8 @@ export function Projects() {
             disabled={scanning()}
           />
         </PageHeader>
+
+        <ResourceStatus res={projects} />
 
         <GitDeploy />
 

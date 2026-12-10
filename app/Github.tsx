@@ -2,7 +2,7 @@ import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { openUrl } from "nsh";
 import { api } from "./api";
-import { Badge, Btn, Card, Empty, PageHeader } from "./components";
+import { Badge, Btn, Card, Empty, PageHeader, ResourceStatus } from "./components";
 
 export function Github() {
   const data = resource(() => api.hubGithub());
@@ -32,23 +32,29 @@ export function Github() {
           </If>
         </PageHeader>
 
+        <ResourceStatus res={data} />
+
         <Card>
           <View class="flex-row items-center gap-3">
             <View
-              class={`w-2.5 h-2.5 rounded-full ${status()?.installed ? (status()?.authed ? "bg-emerald-400" : "bg-amber-400") : "bg-red-400"}`}
+              class={`w-2.5 h-2.5 rounded-full ${!data() ? "bg-zinc-600" : status()?.installed ? (status()?.authed ? "bg-emerald-400" : "bg-amber-400") : "bg-red-400"}`}
             />
             <View class="flex-1">
               <Text class="text-sm font-semibold text-zinc-100">
-                {status()?.installed
-                  ? status()?.authed
-                    ? `Authenticated — ${status()?.user}`
-                    : "Installed, not authenticated"
-                  : "gh CLI not installed"}
+                {!data()
+                  ? "Checking gh CLI…"
+                  : status()?.installed
+                    ? status()?.authed
+                      ? `Authenticated — ${status()?.user}`
+                      : "Installed, not authenticated"
+                    : "gh CLI not installed"}
               </Text>
               <Text class="text-xs text-zinc-500 mt-0.5">
-                {status()?.installed
-                  ? "Run `gh auth login` in a terminal to enable repo listing."
-                  : "Install GitHub CLI to list your repos here."}
+                {!data()
+                  ? ""
+                  : status()?.installed
+                    ? "Run `gh auth login` in a terminal to enable repo listing."
+                    : "Install GitHub CLI to list your repos here."}
               </Text>
             </View>
             <Btn label="Refresh" small onPress={() => data.refetch()} disabled={busy()} />

@@ -257,11 +257,24 @@ export const api = {
     }>("/api/hub/stats"),
   hubTasks: () => req<{ name: string; nextRun: string; status: string }[]>("/api/hub/tasks"),
   hubAutostart: () =>
-    req<{ name: string; command: string; source: string }[]>("/api/hub/autostart"),
+    req<{ name: string; command: string; source: string; enabled?: boolean }[]>(
+      "/api/hub/autostart",
+    ),
   hubAutostartRemove: (name: string, source: string) =>
     req<{ ok: boolean }>("/api/hub/autostart/remove", {
       method: "POST",
       body: JSON.stringify({ name, source }),
+    }),
+  hubAutostartToggle: (name: string, source: string, enabled: boolean) =>
+    req<{ ok: boolean; error?: string }>("/api/hub/autostart/toggle", {
+      method: "POST",
+      body: JSON.stringify({ name, source, enabled }),
+    }),
+  hubPower: () => req<{ awake: boolean; awakeSince: number | null }>("/api/hub/power"),
+  hubPowerAction: (action: string, minutes = 0) =>
+    req<{ ok: boolean; out?: string; error?: string }>("/api/hub/power", {
+      method: "POST",
+      body: JSON.stringify({ action, minutes }),
     }),
   hubServices: () =>
     req<{ name: string; displayName: string; status: string; startType: string }[]>(

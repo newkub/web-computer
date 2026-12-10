@@ -1,7 +1,7 @@
 import { Overlay, resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader } from "./components";
+import { Btn, Card, Empty, PageHeader, ResourceStatus } from "./components";
 import { Input } from "nsh/base";
 import { inputStyle } from "./components";
 
@@ -99,6 +99,7 @@ export function Env() {
 
         <If when={!selected()}>
           <>
+            <ResourceStatus res={projects} />
             <Input
               value={q()}
               onChange={({ value }) => q.set(value)}
@@ -120,6 +121,9 @@ export function Env() {
                 )}
               </Each>
             </View>
+            <If when={projects() && filteredProjects().length === 0}>
+              <Empty title="No projects" hint="Scan finds projects by package.json, .git, etc." />
+            </If>
           </>
         </If>
 
@@ -145,7 +149,9 @@ export function Env() {
               </Card>
             </If>
 
-            <If when={files().length === 0 && !err()}>
+            <ResourceStatus res={env} />
+
+            <If when={env() && files().length === 0 && !err()}>
               <Empty
                 title="No .env files"
                 hint="This project has no .env, .env.local, .env.development, .env.production or .env.test at its root."

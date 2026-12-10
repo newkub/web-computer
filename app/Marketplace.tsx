@@ -4,7 +4,17 @@ import { openUrl } from "nsh";
 import { Input } from "nsh/base";
 import { api, type CatalogEntry } from "./api";
 import { go } from "./nav";
-import { Badge, Btn, Card, Empty, ErrorText, Field, inputStyle, PageHeader } from "./components";
+import {
+  Badge,
+  Btn,
+  Card,
+  Empty,
+  ErrorText,
+  Field,
+  inputStyle,
+  PageHeader,
+  ResourceStatus,
+} from "./components";
 
 const CATEGORIES = [
   "all",
@@ -241,7 +251,18 @@ export function Marketplace() {
         <PageHeader
           title="Marketplace"
           subtitle="Container images you can run on this machine — one click deploys a compose stack."
-        />
+        >
+          <Btn
+            label="Refresh"
+            small
+            onPress={() => {
+              catalog.refetch();
+              apps.refetch();
+            }}
+          />
+        </PageHeader>
+
+        <ResourceStatus res={catalog} />
 
         <View class="flex-row gap-2 items-center">
           <View class="flex-1">
@@ -271,7 +292,7 @@ export function Marketplace() {
           </Each>
         </Scroll>
 
-        <If when={filtered().length === 0}>
+        <If when={catalog() && filtered().length === 0}>
           <Empty title="No apps found" hint="try a different search or category" />
         </If>
 

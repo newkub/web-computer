@@ -1,7 +1,18 @@
 import { effect, resource, signal, Scroll, Text, View } from "nsh";
 import { api, type ActivityItem, type DeployedApp } from "./api";
 import { go } from "./nav";
-import { Badge, Btn, Card, Empty, KindChip, PageHeader, StatusDot, timeAgo } from "./components";
+import {
+  Badge,
+  Btn,
+  Card,
+  Empty,
+  KindChip,
+  Loading,
+  PageHeader,
+  ResourceStatus,
+  StatusDot,
+  timeAgo,
+} from "./components";
 import { sectionVisible } from "./sections";
 import { loadPins, pins } from "./pins";
 
@@ -115,6 +126,8 @@ export function Dashboard() {
           <Btn label="Projects" kind="primary" small onPress={() => go({ name: "projects" })} />
         </PageHeader>
 
+        <ResourceStatus res={apps} />
+
         <If when={sectionVisible("dashboard", "stats") && (apps() ?? []).length > 0}>
           <View class="flex-row gap-3 flex-wrap">
             <Stat label="total" value={counts().total} color="#e4e4e7" />
@@ -198,25 +211,23 @@ export function Dashboard() {
           </View>
         </If>
 
-        <If
-          when={(apps() ?? []).length > 0}
-          else={
-            <Card>
-              <Empty
-                title="No apps deployed yet."
-                hint="Deploy from the marketplace, a local project, a git repo, or any image."
+        <If when={apps() && (apps() ?? []).length === 0}>
+          <Card>
+            <Empty
+              title="No apps deployed yet."
+              hint="Deploy from the marketplace, a local project, a git repo, or any image."
+            />
+            <View class="items-center">
+              <Btn
+                label="Browse marketplace"
+                kind="primary"
+                small
+                onPress={() => go({ name: "marketplace" })}
               />
-              <View class="items-center">
-                <Btn
-                  label="Browse marketplace"
-                  kind="primary"
-                  small
-                  onPress={() => go({ name: "marketplace" })}
-                />
-              </View>
-            </Card>
-          }
-        >
+            </View>
+          </Card>
+        </If>
+        <If when={(apps() ?? []).length > 0}>
           <View class="flex-row flex-wrap gap-3">
             <Each of={sortedApps()}>{(app) => <AppCard app={app()} />}</Each>
           </View>
@@ -237,7 +248,13 @@ export function Dashboard() {
           <Card>
             <If
               when={(activity() ?? []).length > 0}
-              else={<Text class="text-sm text-zinc-500">Nothing yet — deploy your first app.</Text>}
+              else={
+                activity() ? (
+                  <Text class="text-sm text-zinc-500">Nothing yet — deploy your first app.</Text>
+                ) : (
+                  <Loading />
+                )
+              }
             >
               <View class="gap-2">
                 <Each of={activity() ?? []}>

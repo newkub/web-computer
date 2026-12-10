@@ -1,7 +1,7 @@
 import { resource, signal } from "nsh";
 import { Clipboard, openUrl, Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader, inputStyle } from "./components";
+import { Btn, Card, Empty, PageHeader, ResourceStatus, inputStyle } from "./components";
 import { Input } from "nsh/base";
 
 type Line = { app: string; line: string };
@@ -56,6 +56,7 @@ export function Logs() {
           title="Log aggregator"
           subtitle="Merged live logs from multiple apps — tick apps to stream."
         />
+        <ResourceStatus res={apps} />
         <View class="flex-row gap-2 items-center">
           <Btn
             label={paused() ? "Resume" : "Pause"}

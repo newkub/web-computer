@@ -1,6 +1,13 @@
 import { spawn } from "node:child_process";
 import { spawn as bunSpawn } from "bun";
-import { existsSync, readdirSync, statfsSync, statSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statfsSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir, platform } from "node:os";
 import { basename, join, normalize } from "node:path";
 import { hasCmd, probe } from "./mise";
@@ -833,6 +840,7 @@ export type AutostartItem = {
   name: string;
   command: string;
   source: "HKCU" | "HKLM" | "HKLM32" | "startup-folder";
+  enabled?: boolean;
 };
 
 const RUN_KEYS: [AutostartItem["source"], string][] = [
@@ -861,11 +869,18 @@ export async function listAutostart(): Promise<AutostartItem[]> {
   );
   try {
     for (const e of readdirSync(startup)) {
-      items.push({ name: e, command: join(startup, e), source: "startup-folder" });
+      items.push({ name: e, command: join(startup, e), source: "startup-folder", enabled: true });
     }
   } catch {
     /* none */
   }
+  // parked entries (disabled via setAutostartEnabled) stay visible
+  for (const d of readDisabled()) {
+    if (!items.some((i) => i.name === d.name && i.source === d.source)) {
+      items.push({ ...d, source: d.source as AutostartItem["source"], enabled: false });
+    }
+  }
+  for (const i of items) if (i.enabled === undefined) i.enabled = true;
   return items;
 }
 
@@ -873,7 +888,12 @@ export async function removeAutostart(item: {
   name: string;
   source: string;
 }): Promise<{ ok: boolean; error?: string }> {
-  if (!isWin) return { ok: false, error: "windows only" };
+  // also drop any parked (disabled) copy so Remove works on disabled rows too
+  const before = readDisabled();
+  const hadParked = before.some((d) => d.name === item.name && d.source === item.source);
+  const parked = before.filter((d) => !(d.name === item.name && d.source === item.source));
+  if (parked.length !== before.length) writeDisabled(parked);
+  if (!isWin) return hadParked ? { ok: true } : { ok: false, error: "windows only" };
   try {
     if (item.source === "startup-folder") {
       const { rmSync } = await import("node:fs");
@@ -900,10 +920,94 @@ export async function removeAutostart(item: {
     const { code, out } = await run("reg", ["delete", key, "/v", item.name, "/f"], {
       timeoutMs: 10000,
     });
-    return code === 0 ? { ok: true } : { ok: false, error: out.slice(0, 200) || `exit ${code}` };
+    if (code === 0) return { ok: true };
+    // reg delete fails when the value is already gone (was disabled) — ok if parked copy was removed
+    return hadParked ? { ok: true } : { ok: false, error: out.slice(0, 200) || `exit ${code}` };
   } catch (e: any) {
     return { ok: false, error: e?.message ?? "failed" };
   }
+}
+
+// ===================================================== autostart enable/disable
+
+const disabledFile = () => join(dataDir(), "autostart-disabled.json");
+
+type DisabledEntry = { name: string; command: string; source: string };
+
+function readDisabled(): DisabledEntry[] {
+  try {
+    const raw = readFileSync(disabledFile(), "utf8");
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeDisabled(list: DisabledEntry[]) {
+  try {
+    writeFileSync(disabledFile(), JSON.stringify(list, null, 2));
+  } catch {
+    /* best effort */
+  }
+}
+
+const AUTOSTART_KEY: Record<string, string> = {
+  HKCU: "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+  HKLM: "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+  HKLM32: "HKLM\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run",
+};
+
+/**
+ * Disable = read the value, delete it from the Run key, and park it in
+ * autostart-disabled.json so it can be re-enabled later. Enable reverses it.
+ * Only HKCU entries can be re-added without admin.
+ */
+export async function setAutostartEnabled(
+  item: { name: string; source: string },
+  enabled: boolean,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isWin) return { ok: false, error: "windows only" };
+  const disabled = readDisabled();
+  try {
+    if (!enabled) {
+      const key = AUTOSTART_KEY[item.source];
+      if (!key) return { ok: false, error: "only registry entries can be disabled" };
+      const { out } = await run("reg", ["query", key, "/v", item.name], { timeoutMs: 10000 });
+      const m = out.match(/REG_SZ\s+(.+)$/m);
+      if (!m) return { ok: false, error: "entry not found" };
+      const command = m[1].trim();
+      if (!disabled.some((d) => d.name === item.name && d.source === item.source)) {
+        disabled.push({ name: item.name, command, source: item.source });
+        writeDisabled(disabled);
+      }
+      const del = await run("reg", ["delete", key, "/v", item.name, "/f"], { timeoutMs: 10000 });
+      return del.code === 0 ? { ok: true } : { ok: false, error: "delete failed" };
+    }
+    const idx = disabled.findIndex((d) => d.name === item.name && d.source === item.source);
+    if (idx < 0) return { ok: false, error: "not in disabled list" };
+    const entry = disabled[idx];
+    const key = AUTOSTART_KEY[entry.source];
+    if (!key) return { ok: false, error: "unknown source" };
+    if (entry.source !== "HKCU")
+      return { ok: false, error: "re-enabling HKLM entries needs admin" };
+    const add = await run(
+      "reg",
+      ["add", key, "/v", entry.name, "/t", "REG_SZ", "/d", entry.command, "/f"],
+      { timeoutMs: 10000 },
+    );
+    if (add.code !== 0) return { ok: false, error: add.out.slice(0, 200) || "add failed" };
+    disabled.splice(idx, 1);
+    writeDisabled(disabled);
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? "failed" };
+  }
+}
+
+// merged into listAutostart via patch below
+export function disabledAutostart(): (DisabledEntry & { enabled: false })[] {
+  return readDisabled().map((d) => ({ ...d, enabled: false as const }));
 }
 
 // ============================================================== services
@@ -1303,6 +1407,7 @@ export function fsReadFile(filePath: string): FsFileInfo {
       TEXT_EXT.has(ext) ||
       base.startsWith(".env") ||
       base === "dockerfile" ||
+      base === "hosts" ||
       base.startsWith("makefile");
     const isImage = IMAGE_EXT.has(ext);
     if (isImage) return { path: abs, size: st.size, kind: "image" };
@@ -2224,5 +2329,96 @@ export async function hubJobsTick() {
   for (const j of jobs) {
     const due = !j.lastRunAt || now - j.lastRunAt >= j.everyMin * 60_000;
     if (due) runJob(j.id).catch(() => {});
+  }
+}
+
+// ================================================================== power
+
+export type PowerAction =
+  | "awake-on"
+  | "awake-off"
+  | "shutdown"
+  | "restart"
+  | "logoff"
+  | "hibernate"
+  | "cancel-shutdown";
+
+let awakeProc: ReturnType<typeof spawn> | null = null;
+let awakeSince: number | null = null;
+
+export function powerStatus() {
+  const alive = !!awakeProc && awakeProc.exitCode === null && !awakeProc.killed;
+  return { awake: alive, awakeSince: alive ? awakeSince : null };
+}
+
+const AWAKE_PS = `Add-Type -Namespace MC -Name P -MemberDefinition '[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [MC.P]::SetThreadExecutionState(0x80000003) | Out-Null; while($true){Start-Sleep 3600}`;
+
+function awakeOn() {
+  if (powerStatus().awake) return { ok: true };
+  const encoded = Buffer.from(AWAKE_PS, "utf16le").toString("base64");
+  awakeProc = spawn(
+    "powershell",
+    ["-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", encoded],
+    { detached: true, stdio: "ignore", windowsHide: true },
+  );
+  awakeProc.unref();
+  awakeProc.on("exit", () => {
+    awakeProc = null;
+    awakeSince = null;
+  });
+  awakeSince = Date.now();
+  return { ok: true };
+}
+
+function awakeOff() {
+  if (awakeProc) {
+    try {
+      awakeProc.kill();
+    } catch {
+      /* dead */
+    }
+    awakeProc = null;
+    awakeSince = null;
+  }
+  return { ok: true };
+}
+
+/**
+ * Power actions. Unlike execCommand (which blocks shutdown verbs for safety),
+ * this is a dedicated audited endpoint — the UI requires an explicit confirm.
+ */
+export async function powerAction(
+  action: PowerAction,
+  minutes = 0,
+): Promise<{ ok: boolean; out?: string; error?: string }> {
+  if (!isWin) return { ok: false, error: "windows only" };
+  const m = Math.max(0, Math.min(720, Math.floor(minutes)));
+  switch (action) {
+    case "awake-on":
+      return awakeOn();
+    case "awake-off":
+      return awakeOff();
+    case "cancel-shutdown": {
+      const r = await run("shutdown", ["/a"], { timeoutMs: 10000 });
+      return { ok: r.code === 0 || /no shutdown/i.test(r.out), out: r.out.trim() };
+    }
+    case "shutdown":
+    case "restart":
+    case "hibernate": {
+      const args =
+        action === "shutdown"
+          ? ["/s", "/t", String(m * 60)]
+          : action === "restart"
+            ? ["/r", "/t", String(m * 60)]
+            : ["/h"];
+      const r = await run("shutdown", args, { timeoutMs: 10000 });
+      return r.code === 0 ? { ok: true, out: r.out.trim() } : { ok: false, error: r.out.trim() };
+    }
+    case "logoff": {
+      const r = await run("shutdown", ["/l"], { timeoutMs: 10000 });
+      return r.code === 0 ? { ok: true } : { ok: false, error: r.out.trim() };
+    }
+    default:
+      return { ok: false, error: "unknown action" };
   }
 }

@@ -159,6 +159,54 @@ export function Empty(props: { title: string; hint?: string }) {
   );
 }
 
+export function Loading(props: { label?: string }) {
+  return (
+    <View class="items-center gap-2 py-10">
+      <Text class="text-zinc-500 text-sm">{props.label ?? "loading…"}</Text>
+    </View>
+  );
+}
+
+type ResLike = { state(): string; error(): unknown; refetch(): void };
+
+/** True while a resource has no value yet (first load). */
+export function resLoading(res: ResLike): boolean {
+  const s = res.state();
+  return s === "pending" || s === "unresolved";
+}
+
+/** True when the last load failed. */
+export function resFailed(res: ResLike): boolean {
+  return res.state() === "errored";
+}
+
+/** Standard pending/error block for a page's primary resource — render once near the top. */
+export function ResourceStatus(props: { res: ResLike }) {
+  return (
+    <>
+      <If when={resLoading(props.res)}>
+        <Loading />
+      </If>
+      <If when={resFailed(props.res)}>
+        <LoadError error={props.res.error()} onRetry={() => props.res.refetch()} />
+      </If>
+    </>
+  );
+}
+
+export function LoadError(props: { error: unknown; onRetry: () => void }) {
+  const msg = () =>
+    props.error instanceof Error ? props.error.message : String(props.error ?? "failed to load");
+  return (
+    <Card>
+      <View class="flex-row items-center gap-3">
+        <Text class="flex-1 text-sm text-red-400">{msg()}</Text>
+        <Btn label="Retry" small onPress={props.onRetry} />
+      </View>
+    </Card>
+  );
+}
+
 export function ErrorText(props: { message: string }) {
   return <Text class="text-sm text-red-400">{props.message}</Text>;
 }

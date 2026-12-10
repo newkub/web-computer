@@ -3,7 +3,7 @@ import { Scroll, Text, View } from "nsh";
 import { openUrl } from "nsh";
 import { Input } from "nsh/base";
 import { api } from "./api";
-import { Btn, Empty, inputStyle, PageHeader } from "./components";
+import { Btn, Empty, inputStyle, PageHeader, ResourceStatus } from "./components";
 
 export function Ports() {
   const q = signal("");
@@ -40,6 +40,7 @@ export function Ports() {
         <PageHeader title="Ports" subtitle="Listening TCP ports — open or kill the owning process.">
           <Btn label="Refresh" small onPress={() => ports.refetch()} />
         </PageHeader>
+        <ResourceStatus res={ports} />
         <Input
           value={q()}
           onChange={({ value }) => q.set(value)}

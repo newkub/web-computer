@@ -1,7 +1,7 @@
 import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader, inputStyle } from "./components";
+import { Btn, Card, Empty, PageHeader, ResourceStatus, inputStyle } from "./components";
 import { Input } from "nsh/base";
 
 export function Autostart() {
@@ -34,6 +34,19 @@ export function Autostart() {
       list.refetch();
     } catch {
       /* ignore */
+    } finally {
+      busy.set("");
+    }
+  };
+
+  const toggle = async (n: string, source: string, enabled: boolean) => {
+    busy.set(`${enabled ? "en" : "dis"}:${n}`);
+    try {
+      const r = await api.hubAutostartToggle(n, source, enabled);
+      if (!r.ok) msg.set(r.error ?? "toggle failed");
+      list.refetch();
+    } catch (e: any) {
+      msg.set(e?.message ?? "toggle failed");
     } finally {
       busy.set("");
     }
@@ -79,6 +92,8 @@ export function Autostart() {
             }}
           />
         </PageHeader>
+
+        <ResourceStatus res={list} />
 
         <Card>
           <View class="flex-row items-center gap-4">
@@ -138,26 +153,51 @@ export function Autostart() {
         </If>
         <View class="gap-2">
           <Each of={filtered()}>
-            {(a) => (
-              <Card>
-                <View class="flex-row items-center gap-3">
-                  <View class="w-2 h-2 rounded-full bg-amber-400" />
-                  <View class="flex-1">
-                    <Text class="text-sm font-medium text-zinc-200">{a().name}</Text>
-                    <Text class="text-xs text-zinc-500 mt-0.5">{a().command}</Text>
-                    <Text class="text-xs text-zinc-600 mt-0.5">{a().source}</Text>
-                  </View>
-                  <If when={a().source.startsWith("registry:")}>
-                    <Btn
-                      label={busy() === a().name ? "…" : "Disable"}
-                      small
-                      disabled={busy() === a().name}
-                      onPress={() => void remove(a().name, a().source)}
+            {(a) => {
+              const enabled = a().enabled !== false;
+              const isRegistry = a().source !== "startup-folder";
+              return (
+                <Card class={enabled ? "" : "opacity-60"}>
+                  <View class="flex-row items-center gap-3">
+                    <View
+                      class={`w-2 h-2 rounded-full ${enabled ? "bg-amber-400" : "bg-zinc-600"}`}
                     />
-                  </If>
-                </View>
-              </Card>
-            )}
+                    <View class="flex-1">
+                      <Text class="text-sm font-medium text-zinc-200">
+                        {a().name}
+                        <If when={!enabled}>
+                          <Text class="text-xs text-zinc-500"> (disabled)</Text>
+                        </If>
+                      </Text>
+                      <Text class="text-xs text-zinc-500 mt-0.5">{a().command}</Text>
+                      <Text class="text-xs text-zinc-600 mt-0.5">{a().source}</Text>
+                    </View>
+                    <If when={isRegistry}>
+                      <Btn
+                        label={
+                          busy() === `dis:${a().name}` || busy() === `en:${a().name}`
+                            ? "…"
+                            : enabled
+                              ? "Disable"
+                              : "Enable"
+                        }
+                        small
+                        disabled={busy() === `dis:${a().name}` || busy() === `en:${a().name}`}
+                        onPress={() => void toggle(a().name, a().source, !enabled)}
+                      />
+                    </If>
+                    <If when={a().source === "HKCU" || !enabled}>
+                      <Btn
+                        label={busy() === a().name ? "…" : "Remove"}
+                        small
+                        disabled={busy() === a().name}
+                        onPress={() => void remove(a().name, a().source)}
+                      />
+                    </If>
+                  </View>
+                </Card>
+              );
+            }}
           </Each>
         </View>
         <Text class="text-xs text-zinc-600">

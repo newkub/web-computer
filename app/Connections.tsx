@@ -1,7 +1,7 @@
 import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Card, Empty, PageHeader } from "./components";
+import { Card, Empty, PageHeader, ResourceStatus } from "./components";
 import { Input } from "nsh/base";
 import { inputStyle } from "./components";
 
@@ -35,6 +35,7 @@ export function Connections() {
           </View>
           <Text class="text-xs text-zinc-500">{rows().length} established</Text>
         </View>
+        <ResourceStatus res={conns} />
         <If when={conns() && rows().length === 0}>
           <Empty title="No connections" hint="Established TCP connections appear here." />
         </If>

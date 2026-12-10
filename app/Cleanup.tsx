@@ -1,7 +1,7 @@
 import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader } from "./components";
+import { Btn, Card, Empty, PageHeader, ResourceStatus } from "./components";
 
 function Suggestions() {
   const list = resource(() => api.hubCleanupSuggest());
@@ -24,6 +24,7 @@ function Suggestions() {
     <Card>
       <View class="gap-2">
         <Text class="text-sm font-semibold text-zinc-300">Cache suggestions</Text>
+        <ResourceStatus res={list} />
         <Each of={list() ?? []}>
           {(t) => (
             <View class="flex-row items-center gap-3 py-1 border-b border-zinc-800/40">
@@ -43,7 +44,7 @@ function Suggestions() {
             </View>
           )}
         </Each>
-        <If when={(list() ?? []).length === 0}>
+        <If when={list() && (list() ?? []).length === 0}>
           <Text class="text-xs text-zinc-600">no caches found</Text>
         </If>
         <If when={done()}>
@@ -115,6 +116,8 @@ export function Cleanup() {
             onPress={run}
           />
         </PageHeader>
+
+        <ResourceStatus res={report} />
 
         {/* drives */}
         <View class="flex-row gap-3">

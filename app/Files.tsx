@@ -1,7 +1,7 @@
 import { Overlay, resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Btn, Card, Empty, PageHeader } from "./components";
+import { Btn, Card, Empty, PageHeader, ResourceStatus } from "./components";
 import { Input } from "nsh/base";
 import { inputStyle } from "./components";
 
@@ -156,6 +156,7 @@ export function Files() {
             <Btn label="Reveal" small onPress={() => reveal(path())} />
             <Btn label="Refresh" small onPress={() => dir.refetch()} />
           </PageHeader>
+          <ResourceStatus res={dir} />
           <If when={creating()}>
             <View class="flex-row gap-2 items-center">
               <View class="flex-1">

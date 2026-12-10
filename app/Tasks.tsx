@@ -1,7 +1,7 @@
 import { resource, signal } from "nsh";
 import { Scroll, Text, View } from "nsh";
 import { api } from "./api";
-import { Card, Empty, PageHeader } from "./components";
+import { Btn, Card, Empty, PageHeader, ResourceStatus } from "./components";
 import { Input } from "nsh/base";
 import { inputStyle } from "./components";
 
@@ -21,7 +21,10 @@ export function Tasks() {
         <PageHeader
           title="Scheduled tasks"
           subtitle={`${list()?.length ?? 0} Windows scheduled tasks`}
-        />
+        >
+          <Btn label="Refresh" small onPress={() => list.refetch()} />
+        </PageHeader>
+        <ResourceStatus res={list} />
         <Input
           value={q()}
           onChange={({ value }) => q.set(value)}

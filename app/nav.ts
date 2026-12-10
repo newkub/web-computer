@@ -4,6 +4,7 @@ import { computed, signal, Storage } from "nsh";
 import { UrlScheme } from "nsh";
 
 export type Screen =
+  | { name: "landing" }
   | { name: "dashboard" }
   | { name: "marketplace" }
   | { name: "projects" }
@@ -27,6 +28,10 @@ export type Screen =
   | { name: "playground" }
   | { name: "cleanup" }
   | { name: "chat" }
+  | { name: "actions" }
+  | { name: "power" }
+  | { name: "texttools" }
+  | { name: "hosts" }
   | { name: "settings" }
   | { name: "embed"; url: string; label: string }
   | { name: "app"; slug: string };
@@ -35,8 +40,10 @@ export const screen = signal<Screen>({ name: "dashboard" });
 
 export function pathFor(s: Screen): string {
   switch (s.name) {
-    case "dashboard":
+    case "landing":
       return "/";
+    case "dashboard":
+      return "/dashboard";
     case "marketplace":
       return "/marketplace";
     case "projects":
@@ -81,6 +88,14 @@ export function pathFor(s: Screen): string {
       return "/cleanup";
     case "chat":
       return "/chat";
+    case "actions":
+      return "/actions";
+    case "power":
+      return "/power";
+    case "texttools":
+      return "/text";
+    case "hosts":
+      return "/hosts";
     case "settings":
       return "/settings";
     case "embed":
@@ -92,6 +107,8 @@ export function pathFor(s: Screen): string {
 
 export function parsePath(pathname: string): Screen {
   const parts = pathname.split("/").filter(Boolean);
+  if (parts.length === 0) return { name: "landing" };
+  if (parts[0] === "dashboard") return { name: "dashboard" };
   if (parts[0] === "app" && parts[1]) return { name: "app", slug: decodeURIComponent(parts[1]) };
   if (
     parts[0] === "marketplace" ||
@@ -123,6 +140,10 @@ export function parsePath(pathname: string): Screen {
   if (parts[0] === "playground") return { name: "playground" };
   if (parts[0] === "cleanup") return { name: "cleanup" };
   if (parts[0] === "chat") return { name: "chat" };
+  if (parts[0] === "actions" || parts[0] === "commands") return { name: "actions" };
+  if (parts[0] === "power") return { name: "power" };
+  if (parts[0] === "text" || parts[0] === "texttools") return { name: "texttools" };
+  if (parts[0] === "hosts") return { name: "hosts" };
   if (parts[0] === "settings") return { name: "settings" };
   return { name: "dashboard" };
 }
@@ -185,6 +206,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Containers", icon: "box", screen: { name: "containers" } },
       { label: "System", icon: "clock", screen: { name: "sysview" } },
       { label: "Autostart", icon: "power", screen: { name: "autostart" } },
+      { label: "Power", icon: "moon", screen: { name: "power" } },
       { label: "Programs", icon: "layout-grid", screen: { name: "programs" } },
     ],
   },
@@ -194,6 +216,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Files", icon: "folder", screen: { name: "files" } },
       { label: "Data stores", icon: "database", screen: { name: "datastores" } },
       { label: ".env files", icon: "file-text", screen: { name: "env" } },
+      { label: "Hosts file", icon: "book", screen: { name: "hosts" } },
       { label: "Logs", icon: "terminal", screen: { name: "logs" } },
       { label: "Disk cleanup", icon: "hard-drive", screen: { name: "cleanup" } },
     ],
@@ -201,6 +224,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Tools",
     items: [
+      { label: "Quick actions", icon: "zap", screen: { name: "actions" } },
+      { label: "Text tools", icon: "type", screen: { name: "texttools" } },
       { label: "API playground", icon: "globe", screen: { name: "playground" } },
       { label: "GitHub", icon: "github", screen: { name: "github" } },
       { label: "Expose", icon: "share", screen: { name: "expose" } },
