@@ -1,6 +1,12 @@
 import { effect, mount, signal, Storage } from "nsh";
 import { Text, View, WebView } from "nsh";
-import { Application, Tray, Window, isAvailable, type MenuItem, type WindowRef } from "nsh/desktop";
+import {
+  Application,
+  Tray,
+  Window,
+  isAvailable,
+  type MenuItem,
+} from "nsh/desktop";
 import proc from "process";
 
 const APP_URL = "http://localhost:7400";
@@ -8,15 +14,13 @@ const SERVER_ENTRY = "D:\\my-computer\\server\\src\\index.ts";
 const LOGIN_KEY = "desktop-launch-at-login-set";
 
 export function Desktop() {
-  let win: WindowRef | null = null;
+  // tray-first app: the window only exists when the user asks for it
+  const winOpen = signal(false);
   const booted = signal(false);
   const serverUp = signal(false);
   const launchAtLogin = signal(false);
 
-  const show = () => {
-    win?.show();
-    win?.focus();
-  };
+  const show = () => winOpen.set(true);
 
   const ping = async () => {
     try {
@@ -42,7 +46,7 @@ export function Desktop() {
     booted.set(true);
 
     if (isAvailable) {
-      // keep the app alive in the tray when the window closes
+      // the app lives in the tray; closing the window never quits it
       Application.setQuitMode("explicit");
       // first run: enable launch-at-login once, then leave it to the user
       if (!(await Storage.getItem(LOGIN_KEY))) {
@@ -68,7 +72,7 @@ export function Desktop() {
 
   effect(() => {
     void boot();
-    // a second launch (or login start) while hidden brings the window back
+    // a second launch while tray-only brings the window back
     Application.on("reopen", show);
   });
 
@@ -99,13 +103,15 @@ export function Desktop() {
   return (
     <Window
       id="main"
-      ref={(node) => {
-        win = node;
-      }}
+      open={winOpen()}
       title="my-computer"
       defaultSize={{ width: 1440, height: 900 }}
+      restoreBounds
       closeOnPress={false}
-      onClosePress={() => win?.hide()}
+      onClosePress={() => winOpen.set(false)}
+      onOpenChange={(e) => {
+        if (!e.open) winOpen.set(false);
+      }}
     >
       <View class="flex-1 bg-zinc-950">
         <WebView src={APP_URL} class="flex-1" style={{ flex: 1 }} />

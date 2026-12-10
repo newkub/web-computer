@@ -4,7 +4,6 @@ import { computed, signal, Storage } from "nsh";
 import { UrlScheme } from "nsh";
 
 export type Screen =
-  | { name: "landing" }
   | { name: "dashboard" }
   | { name: "marketplace" }
   | { name: "projects" }
@@ -40,10 +39,8 @@ export const screen = signal<Screen>({ name: "dashboard" });
 
 export function pathFor(s: Screen): string {
   switch (s.name) {
-    case "landing":
-      return "/";
     case "dashboard":
-      return "/dashboard";
+      return "/";
     case "marketplace":
       return "/marketplace";
     case "projects":
@@ -107,8 +104,6 @@ export function pathFor(s: Screen): string {
 
 export function parsePath(pathname: string): Screen {
   const parts = pathname.split("/").filter(Boolean);
-  if (parts.length === 0) return { name: "landing" };
-  if (parts[0] === "dashboard") return { name: "dashboard" };
   if (parts[0] === "app" && parts[1]) return { name: "app", slug: decodeURIComponent(parts[1]) };
   if (
     parts[0] === "marketplace" ||
